@@ -310,6 +310,8 @@ CREATE TABLE `inventory_movements` (
   `previous_qty` int(11) NOT NULL DEFAULT 0,
   `new_qty` int(11) NOT NULL DEFAULT 0,
   `reason` varchar(150) DEFAULT NULL,
+  `notes` text DEFAULT NULL,
+  `unit_price` decimal(15,2) DEFAULT NULL,
   `created_by` int(11) unsigned DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),

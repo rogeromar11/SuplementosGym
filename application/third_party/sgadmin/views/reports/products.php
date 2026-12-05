@@ -11,7 +11,10 @@ foreach ($rows as $row) {
         <p>Productos vendidos por fecha y existencias actuales</p>
     </div>
     <?php if (has_permission('reportes.exportar')): ?>
-        <a href="<?php echo base_url('reports/export_products_excel?' . http_build_query($filters)); ?>" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+        <div class="d-flex gap-2">
+            <a href="<?php echo base_url('reports/export_products_pdf?' . http_build_query($filters)); ?>" class="btn btn-outline-dark"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+            <a href="<?php echo base_url('reports/export_products_excel?' . http_build_query($filters)); ?>" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+        </div>
     <?php endif; ?>
 </div>
 
@@ -19,6 +22,7 @@ foreach ($rows as $row) {
     <li class="nav-item"><a class="nav-link <?php echo ($activeTab === 'general') ? 'active bg-black text-white' : ''; ?>" href="<?php echo base_url('reports'); ?>">General</a></li>
     <li class="nav-item"><a class="nav-link <?php echo ($activeTab === 'orders') ? 'active bg-black text-white' : ''; ?>" href="<?php echo base_url('reports/orders'); ?>">Pedidos</a></li>
     <li class="nav-item"><a class="nav-link <?php echo ($activeTab === 'products') ? 'active bg-black text-white' : ''; ?>" href="<?php echo base_url('reports/products'); ?>">Productos</a></li>
+    <li class="nav-item"><a class="nav-link <?php echo ($activeTab === 'inventory_adjustments') ? 'active bg-black text-white' : ''; ?>" href="<?php echo base_url('reports/inventory_adjustments'); ?>">Averías</a></li>
     <li class="nav-item"><a class="nav-link <?php echo ($activeTab === 'deposits') ? 'active bg-black text-white' : ''; ?>" href="<?php echo base_url('reports/deposits'); ?>">Depósitos</a></li>
     <li class="nav-item"><a class="nav-link <?php echo ($activeTab === 'sellers') ? 'active bg-black text-white' : ''; ?>" href="<?php echo base_url('reports/sellers'); ?>">Vendedores</a></li>
     <li class="nav-item"><a class="nav-link <?php echo ($activeTab === 'couriers') ? 'active bg-black text-white' : ''; ?>" href="<?php echo base_url('reports/couriers'); ?>">Mensajeros</a></li>

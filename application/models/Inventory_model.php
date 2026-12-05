@@ -121,4 +121,72 @@ class Inventory_model extends CI_Model
 
 		return TRUE;
 	}
+
+	/**
+	 * Ajusta el inventario a la baja con motivo y descripcion.
+	 *
+	 * @param int $productId
+	 * @param int $quantity
+	 * @param string $reason
+	 * @param string $notes
+	 * @param int|null $userId
+	 * @return array
+	 */
+	public function adjust_out($productId, $quantity, $reason, $notes, $userId = null)
+	{
+		$quantity = (int)$quantity;
+		if ($quantity <= 0) {
+			return array('success' => false, 'error' => 'La cantidad a reducir debe ser mayor a cero.');
+		}
+
+		$this->db->trans_start();
+		$product = $this->db->query(
+			'SELECT id, sku, stock_enabled, stock_qty, unit_price FROM products WHERE id = ? AND country_id = ? FOR UPDATE',
+			array((int)$productId, current_country_id())
+		)->row();
+
+		if (!$product) {
+			$this->db->trans_rollback();
+			return array('success' => false, 'error' => 'El producto no existe.');
+		}
+		if ((int)$product->stock_enabled !== 1) {
+			$this->db->trans_rollback();
+			return array('success' => false, 'error' => 'El producto no tiene control de existencias.');
+		}
+
+		$previous = (int)$product->stock_qty;
+		if ($quantity > $previous) {
+			$this->db->trans_rollback();
+			return array('success' => false, 'error' => 'La cantidad no puede superar el inventario actual (' . $previous . ').');
+		}
+
+		$new = $previous - $quantity;
+		$this->db->where('id', $product->id)->update('products', array('stock_qty' => $new));
+		$this->db->insert($this->table, array(
+			'product_id' => (int)$product->id,
+			'order_id' => null,
+			'type' => 'ajuste',
+			'quantity' => $quantity,
+			'previous_qty' => $previous,
+			'new_qty' => $new,
+			'reason' => $reason,
+			'notes' => $notes,
+			'unit_price' => $product->unit_price,
+			'created_by' => $userId,
+			'created_at' => date('Y-m-d H:i:s'),
+		));
+		$movementId = $this->db->insert_id();
+		$this->db->trans_complete();
+
+		if (!$this->db->trans_status()) {
+			return array('success' => false, 'error' => 'No fue posible ajustar el inventario.');
+		}
+
+		return array('success' => true, 'error' => null, 'data' => array(
+			'movement_id' => $movementId,
+			'previous_qty' => $previous,
+			'new_qty' => $new,
+			'quantity' => $quantity,
+		));
+	}
 }

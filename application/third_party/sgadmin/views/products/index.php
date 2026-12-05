@@ -15,26 +15,33 @@
 
 <?php if (!empty($lowStock)): ?>
 <div class="alert alert-warning">
-    <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="d-flex justify-content-between align-items-center">
         <strong><i class="bi bi-exclamation-triangle me-1"></i>Pocos productos (existencias &le; <?php echo (int)$lowStockThreshold; ?>)</strong>
-        <span class="badge text-bg-danger"><?php echo count($lowStock); ?></span>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge text-bg-danger"><?php echo count($lowStock); ?></span>
+            <button class="btn btn-sm btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#lowStockProducts" aria-expanded="false" aria-controls="lowStockProducts">
+                <i class="bi bi-chevron-down me-1"></i>Ver detalle
+            </button>
+        </div>
     </div>
-    <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle mb-0 bg-white">
-            <thead><tr><th>SKU</th><th>Producto</th><th class="text-end">Existencias</th></tr></thead>
-            <tbody>
-                <?php foreach ($lowStock as $lp): ?>
-                    <tr>
-                        <td><code><?php echo html_escape($lp->sku); ?></code></td>
-                        <td>
-                            <?php $details = array_filter(array($lp->laboratory, $lp->weight, $lp->servings, $lp->flavor), function ($v) { return trim((string)$v) !== ''; }); ?>
-                            <span class="fw-semibold"><?php echo html_escape($lp->name); ?></span><?php if (!empty($details)): ?> <span class="text-muted-2">— <?php echo html_escape(implode(' · ', $details)); ?></span><?php endif; ?>
-                        </td>
-                        <td class="text-end fw-bold text-danger"><?php echo (int)$lp->stock_qty; ?></td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
+    <div class="collapse" id="lowStockProducts">
+        <div class="table-responsive mt-2">
+            <table class="table table-sm table-hover align-middle mb-0 bg-white">
+                <thead><tr><th>SKU</th><th>Producto</th><th class="text-end">Existencias</th></tr></thead>
+                <tbody>
+                    <?php foreach ($lowStock as $lp): ?>
+                        <tr>
+                            <td><code><?php echo html_escape($lp->sku); ?></code></td>
+                            <td>
+                                <?php $details = array_filter(array($lp->laboratory, $lp->weight, $lp->servings, $lp->flavor), function ($v) { return trim((string)$v) !== ''; }); ?>
+                                <span class="fw-semibold"><?php echo html_escape($lp->name); ?></span><?php if (!empty($details)): ?> <span class="text-muted-2">— <?php echo html_escape(implode(' · ', $details)); ?></span><?php endif; ?>
+                            </td>
+                            <td class="text-end fw-bold text-danger"><?php echo (int)$lp->stock_qty; ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 <?php endif; ?>

@@ -138,6 +138,55 @@ class Reports extends Authenticated_Controller
 		$this->render('reports/products', $this->data);
 	}
 
+	private function inventory_adjustments_filters()
+	{
+		$f = $this->filters_from_input();
+		$f['user_id'] = $this->input->get('user_id') ?: null;
+		$f['reason'] = $this->input->get('reason') ?: null;
+		$f['search'] = $this->input->get('search') ?: null;
+		return $f;
+	}
+
+	public function inventory_adjustments()
+	{
+		$this->require_permission('reportes.ver');
+
+		$f = $this->inventory_adjustments_filters();
+		$rows = $this->Report_model->inventory_adjustments($f);
+
+		$totals = array(
+			'adjustments' => 0,
+			'units' => 0,
+			'value' => 0.0,
+			'products' => array(),
+			'users' => array(),
+		);
+		foreach ($rows as $row) {
+			$totals['adjustments']++;
+			$totals['units'] += (int)$row->quantity;
+			$totals['value'] += (float)$row->total_value;
+			$totals['products'][(int)$row->product_id] = true;
+			$totals['users'][(int)$row->created_by] = true;
+		}
+		$totals['product_count'] = count($totals['products']);
+		$totals['user_count'] = count($totals['users']);
+
+		$this->data['pageTitle'] = 'Reporte de averías';
+		$this->data['breadcrumbs'] = array(array('label' => 'Reportes'), array('label' => 'Averías'));
+		$this->data['filters'] = $f;
+		$this->data['rows'] = $rows;
+		$this->data['totals'] = $totals;
+		$this->data['users'] = $this->db->select('id, first_name, last_name, email')
+			->where('country_id', current_country_id())
+			->where('active', 1)
+			->order_by('first_name')->order_by('last_name')
+			->get('users')->result();
+		$this->data['reasons'] = inventory_adjustment_reasons();
+		$this->data['activeTab'] = 'inventory_adjustments';
+
+		$this->render('reports/inventory_adjustments', $this->data);
+	}
+
 	public function deposits()
 	{
 		$this->require_permission('reportes.ver');
@@ -530,6 +579,121 @@ class Reports extends Authenticated_Controller
 		));
 	}
 
+	public function export_products_pdf()
+	{
+		$this->require_permission('reportes.exportar');
+		$f = $this->filters_from_input();
+		$rows = $this->Report_model->product_sales($f);
+
+		$warehouseName = 'Todas';
+		if (!empty($f['warehouse_id'])) {
+			$warehouse = $this->db->select('name')
+				->where('id', $f['warehouse_id'])
+				->where('country_id', current_country_id())
+				->get('warehouses')->row();
+			if ($warehouse) {
+				$warehouseName = $warehouse->name;
+			}
+		}
+
+		$this->load->library('Pdf_service');
+		$html = $this->load->view('reports/pdf_products', array(
+			'rows' => $rows,
+			'filters' => $f,
+			'warehouseName' => $warehouseName,
+			'settings' => $this->settings,
+		), true);
+
+		$this->pdf_service->render($html, 'reporte-productos-' . date('Ymd') . '.pdf', array('orientation' => 'landscape'));
+	}
+
+	public function export_inventory_adjustments_excel()
+	{
+		$this->require_permission('reportes.exportar');
+		$f = $this->inventory_adjustments_filters();
+		$rows = $this->Report_model->inventory_adjustments($f);
+
+		$headers = array(
+			'created_at' => 'Fecha',
+			'sku' => 'SKU',
+			'product' => 'Producto',
+			'quantity' => 'Cantidad',
+			'previous_qty' => 'Stock anterior',
+			'new_qty' => 'Stock nuevo',
+			'reason' => 'Motivo',
+			'notes' => 'Descripción',
+			'total_value' => 'Valor',
+			'user_name' => 'Usuario',
+		);
+
+		$data = array();
+		foreach ($rows as $row) {
+			$userName = trim($row->first_name . ' ' . $row->last_name);
+			if ($userName === '') {
+				$userName = 'Sistema';
+			}
+			if (!empty($row->email)) {
+				$userName .= ' (' . $row->email . ')';
+			}
+			$data[] = array(
+				'created_at' => fmt_datetime($row->created_at),
+				'sku' => $row->sku,
+				'product' => product_display_name($row),
+				'quantity' => (int)$row->quantity,
+				'previous_qty' => (int)$row->previous_qty,
+				'new_qty' => (int)$row->new_qty,
+				'reason' => $row->reason,
+				'notes' => $row->notes,
+				'total_value' => round((float)$row->total_value, 2),
+				'user_name' => $userName,
+			);
+		}
+
+		$this->load->library('Excel_service');
+		$this->excel_service->export('reporte-averias-' . date('Ymd') . '.xlsx', $headers, $data, array(
+			'title' => 'Reporte de averías',
+			'sheet_name' => 'Averías',
+			'summary' => array(
+				'Desde' => fmt_date($f['date_from']),
+				'Hasta' => fmt_date($f['date_to']),
+				'Generado' => date('d/m/Y H:i'),
+			),
+		));
+	}
+
+	public function export_inventory_adjustments_pdf()
+	{
+		$this->require_permission('reportes.exportar');
+		$f = $this->inventory_adjustments_filters();
+		$rows = $this->Report_model->inventory_adjustments($f);
+
+		$filterLabels = array();
+		if (!empty($f['reason'])) {
+			$filterLabels[] = 'Motivo: ' . $f['reason'];
+		}
+		if (!empty($f['search'])) {
+			$filterLabels[] = 'Búsqueda: ' . $f['search'];
+		}
+		if (!empty($f['user_id'])) {
+			$user = $this->db->select('first_name, last_name')
+				->where('id', (int)$f['user_id'])
+				->get('users')->row();
+			if ($user) {
+				$filterLabels[] = 'Usuario: ' . trim($user->first_name . ' ' . $user->last_name);
+			}
+		}
+
+		$this->load->library('Pdf_service');
+		$html = $this->load->view('reports/pdf_inventory_adjustments', array(
+			'rows' => $rows,
+			'filters' => $f,
+			'filterLabels' => $filterLabels,
+			'settings' => $this->settings,
+		), true);
+
+		$this->pdf_service->render($html, 'reporte-averias-' . date('Ymd') . '.pdf', array('orientation' => 'landscape'));
+	}
+
 	public function orders()
 	{
 		$this->require_permission('reportes.ver');
@@ -590,6 +754,8 @@ class Reports extends Authenticated_Controller
 
 		$headers = array(
 			'order_number' => 'Pedido',
+			'order_year' => 'Año',
+			'order_month' => 'Mes',
 			'created_at' => 'Fecha',
 			'origin' => 'Origen',
 			'customer_name' => 'Cliente',
@@ -615,6 +781,8 @@ class Reports extends Authenticated_Controller
 		foreach ($rows as $row) {
 			$data[] = array(
 				'order_number' => $row->order_number,
+				'order_year' => date('Y', strtotime($row->created_at)),
+				'order_month' => month_name_es((int)date('n', strtotime($row->created_at))),
 				'created_at' => fmt_datetime($row->created_at),
 				'origin' => $row->origin === 'web' ? 'Web' : 'Manual',
 				'customer_name' => $row->customer_name,
@@ -629,7 +797,7 @@ class Reports extends Authenticated_Controller
 				'payment_name' => $row->payment_name,
 				'route_number' => $row->route_number,
 				'courier_name' => $row->courier_name,
-				'extra_expenses' => round((float)$row->extra_expenses, 2),
+				'extra_expenses' => round(split_amount_share($row->extra_expenses, $row->item_count, $row->item_seq), 2),
 				'status' => order_status_label($row->status),
 				'total' => round((float)$row->total, 2),
 				'paid_amount' => round((float)$row->paid_amount, 2),

@@ -274,7 +274,7 @@ class Products extends Authenticated_Controller
 		$this->load->library('form_validation');
 
 		$this->data['images'] = $product ? $this->Catalog_product_model->images($product->id) : array();
-		$this->data['pageScripts'] = array('assets/js/pages/product_gallery.js');
+		$this->data['pageScripts'] = array('assets/js/pages/product_gallery.js', 'assets/js/pages/product_inventory.js');
 
 		if ($can_submit && $this->input->post()) {
 			$this->form_validation->set_rules('product_type', 'Producto', 'trim|required|max_length[100]');
@@ -600,6 +600,58 @@ class Products extends Authenticated_Controller
 		$this->json_response(true, 'Imagen principal actualizada.', array(
 			'images' => $this->_gallery_payload($this->Catalog_product_model->images($id)),
 		));
+	}
+
+	/**
+	 * AJAX: ajusta el inventario a la baja con motivo y descripcion.
+	 */
+	public function adjust_inventory($id)
+	{
+		$this->require_permission('productos.editar');
+		if (!$this->input->is_ajax_request()) {
+			show_404();
+		}
+
+		$product = $this->Catalog_product_model->find_for_country($id);
+		if (!$product) {
+			$this->json_response(false, 'El producto no existe.', null, null, 404);
+			return;
+		}
+
+		$quantity = (int)$this->input->post('quantity');
+		$reason = trim((string)$this->input->post('reason'));
+		$notes = trim((string)$this->input->post('notes'));
+
+		if ($quantity <= 0) {
+			$this->json_response(false, 'Indique una cantidad mayor a cero.');
+			return;
+		}
+		if (!in_array($reason, inventory_adjustment_reasons(), true)) {
+			$this->json_response(false, 'Seleccione un motivo válido.');
+			return;
+		}
+		if ($notes === '') {
+			$this->json_response(false, 'Indique la descripción del motivo del ajuste.');
+			return;
+		}
+
+		$this->load->model('Inventory_model', 'inventory_model');
+		$result = $this->inventory_model->adjust_out($product->id, $quantity, $reason, $notes, $this->currentUser->id);
+		if (!$result['success']) {
+			$this->json_response(false, $result['error']);
+			return;
+		}
+
+		$this->audit_service->log('product.inventory_adjust', 'productos', 'products', $product->id, array(
+			'sku' => $product->sku,
+			'quantity' => $quantity,
+			'reason' => $reason,
+			'notes' => $notes,
+			'previous_qty' => $result['data']['previous_qty'],
+			'new_qty' => $result['data']['new_qty'],
+		));
+
+		$this->json_response(true, 'Inventario ajustado correctamente.', $result['data']);
 	}
 
 	/**

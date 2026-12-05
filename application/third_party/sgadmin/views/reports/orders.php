@@ -28,6 +28,7 @@ $to = min($total, $page * $per_page);
     <li class="nav-item"><a class="nav-link <?php echo ($activeTab === 'general') ? 'active bg-black text-white' : ''; ?>" href="<?php echo base_url('reports'); ?>">General</a></li>
     <li class="nav-item"><a class="nav-link <?php echo ($activeTab === 'orders') ? 'active bg-black text-white' : ''; ?>" href="<?php echo base_url('reports/orders'); ?>">Pedidos</a></li>
     <li class="nav-item"><a class="nav-link <?php echo ($activeTab === 'products') ? 'active bg-black text-white' : ''; ?>" href="<?php echo base_url('reports/products'); ?>">Productos</a></li>
+    <li class="nav-item"><a class="nav-link <?php echo ($activeTab === 'inventory_adjustments') ? 'active bg-black text-white' : ''; ?>" href="<?php echo base_url('reports/inventory_adjustments'); ?>">Averías</a></li>
     <li class="nav-item"><a class="nav-link <?php echo ($activeTab === 'deposits') ? 'active bg-black text-white' : ''; ?>" href="<?php echo base_url('reports/deposits'); ?>">Depósitos</a></li>
     <li class="nav-item"><a class="nav-link <?php echo ($activeTab === 'sellers') ? 'active bg-black text-white' : ''; ?>" href="<?php echo base_url('reports/sellers'); ?>">Vendedores</a></li>
     <li class="nav-item"><a class="nav-link <?php echo ($activeTab === 'couriers') ? 'active bg-black text-white' : ''; ?>" href="<?php echo base_url('reports/couriers'); ?>">Mensajeros</a></li>
@@ -131,6 +132,8 @@ $to = min($total, $page * $per_page);
                 <thead>
                     <tr>
                         <th>Pedido</th>
+                        <th>Año</th>
+                        <th>Mes</th>
                         <th>Fecha</th>
                         <th>Origen</th>
                         <th>Cliente</th>
@@ -156,6 +159,8 @@ $to = min($total, $page * $per_page);
                     <?php foreach ($rows as $row): ?>
                         <tr>
                             <td><a href="<?php echo base_url('orders/detail/' . $row->id); ?>" class="fw-semibold"><code><?php echo html_escape($row->order_number); ?></code></a></td>
+                            <td><?php echo date('Y', strtotime($row->created_at)); ?></td>
+                            <td><?php echo html_escape(month_name_es((int)date('n', strtotime($row->created_at)))); ?></td>
                             <td><?php echo fmt_datetime($row->created_at); ?></td>
                             <td>
                                 <?php if ($row->origin === 'web'): ?><span class="badge text-bg-info">Web</span>
@@ -173,7 +178,8 @@ $to = min($total, $page * $per_page);
                             <td><?php echo html_escape($row->payment_name ?: '—'); ?></td>
                             <td><?php echo html_escape($row->route_number ?: '—'); ?></td>
                             <td><?php echo html_escape(trim((string)$row->courier_name) ?: '—'); ?></td>
-                            <td class="text-end <?php echo (float)$row->extra_expenses > 0 ? 'text-danger fw-semibold' : 'text-muted-2'; ?>"><?php echo money($row->extra_expenses); ?></td>
+                            <?php $extraShare = split_amount_share($row->extra_expenses, $row->item_count, $row->item_seq); ?>
+                            <td class="text-end <?php echo (float)$extraShare > 0 ? 'text-danger fw-semibold' : 'text-muted-2'; ?>"><?php echo money($extraShare); ?></td>
                             <td><?php echo order_status_badge($row->status); ?></td>
                             <td class="text-end fw-semibold"><?php echo money($row->total); ?></td>
                             <td class="text-end text-success"><?php echo money($row->paid_amount); ?></td>

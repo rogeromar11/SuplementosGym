@@ -58,6 +58,8 @@ foreach ($rows as $row) {
         <thead>
             <tr>
                 <th>Pedido</th>
+                <th>Año</th>
+                <th>Mes</th>
                 <th>Fecha</th>
                 <th>Origen</th>
                 <th>Cliente</th>
@@ -83,6 +85,8 @@ foreach ($rows as $row) {
             <?php foreach ($rows as $row): ?>
                 <tr>
                     <td><?php echo html_escape($row->order_number); ?></td>
+                    <td><?php echo date('Y', strtotime($row->created_at)); ?></td>
+                    <td><?php echo html_escape(month_name_es((int)date('n', strtotime($row->created_at)))); ?></td>
                     <td><?php echo fmt_datetime($row->created_at); ?></td>
                     <td><?php echo $row->origin === 'web' ? 'Web' : 'Manual'; ?></td>
                     <td><?php echo html_escape($row->customer_name); ?></td>
@@ -97,7 +101,7 @@ foreach ($rows as $row) {
                     <td><?php echo html_escape($row->payment_name); ?></td>
                     <td><?php echo html_escape($row->route_number); ?></td>
                     <td><?php echo html_escape(trim((string)$row->courier_name)); ?></td>
-                    <td class="num"><?php echo number_format((float)$row->extra_expenses, 2); ?></td>
+                    <td class="num"><?php echo number_format(split_amount_share($row->extra_expenses, $row->item_count, $row->item_seq), 2); ?></td>
                     <td><?php echo order_status_label($row->status); ?></td>
                     <td class="num"><?php echo number_format((float)$row->total, 2); ?></td>
                     <td class="num"><?php echo number_format((float)$row->paid_amount, 2); ?></td>

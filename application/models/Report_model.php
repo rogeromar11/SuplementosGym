@@ -315,6 +315,53 @@ class Report_model extends CI_Model
 	}
 
 	/**
+	 * Ajustes de inventario (reducciones) con producto, usuario y motivo.
+	 *
+	 * @param array $f date_from, date_to, user_id, reason, search
+	 * @return array
+	 */
+	public function inventory_adjustments($f = array())
+	{
+		$this->db->select('im.id, im.product_id, im.created_by, im.created_at, im.quantity,
+				im.previous_qty, im.new_qty, im.reason, im.notes, im.unit_price,
+				(im.quantity * COALESCE(im.unit_price, 0)) AS total_value,
+				p.sku, p.name, p.product_type, p.laboratory, p.weight, p.servings, p.flavor,
+				u.first_name, u.last_name, u.email', false)
+			->from('inventory_movements im')
+			->join('products p', 'p.id = im.product_id', 'inner')
+			->join('users u', 'u.id = im.created_by', 'left')
+			->where('im.type', 'ajuste')
+			->where('p.country_id', current_country_id());
+
+		if (!empty($f['date_from'])) {
+			$this->db->where('DATE(im.created_at) >=', $f['date_from']);
+		}
+		if (!empty($f['date_to'])) {
+			$this->db->where('DATE(im.created_at) <=', $f['date_to']);
+		}
+		if (!empty($f['user_id'])) {
+			$this->db->where('im.created_by', $f['user_id']);
+		}
+		if (!empty($f['reason'])) {
+			$this->db->where('im.reason', $f['reason']);
+		}
+		if (!empty($f['search'])) {
+			$term = $f['search'];
+			$this->db->group_start()
+				->like('p.name', $term)
+				->or_like('p.sku', $term)
+				->or_like('im.notes', $term)
+				->or_like('im.reason', $term)
+				->or_like('u.first_name', $term)
+				->or_like('u.last_name', $term)
+				->or_like('u.email', $term)
+				->group_end();
+		}
+
+		return $this->db->order_by('im.created_at', 'DESC')->order_by('im.id', 'DESC')->get()->result();
+	}
+
+	/**
 	 * Aplica las condiciones del reporte de pedidos (sin select/limit).
 	 *
 	 * @param array $f
@@ -395,6 +442,8 @@ class Report_model extends CI_Model
 					WHERE ro2.order_id = o.id
 					ORDER BY ro2.id DESC LIMIT 1) AS courier_name,
 				COALESCE((SELECT SUM(da.extra_expense) FROM delivery_attempts da WHERE da.order_id = o.id), 0) AS extra_expenses,
+				COUNT(*) OVER (PARTITION BY o.id) AS item_count,
+				ROW_NUMBER() OVER (PARTITION BY o.id ORDER BY oi.id) AS item_seq,
 				o.total, o.paid_amount, o.balance_amount, o.payment_status', false);
 
 		$this->_orders_apply_filters($f, true);

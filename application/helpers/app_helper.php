@@ -193,7 +193,32 @@ if (!function_exists('fmt_datetime')) {
 			return '—';
 		}
 		$ts = strtotime($datetime);
-		return $ts ? date('d/m/Y H:i', $ts) : '—';
+		return $ts ? date('d/m/Y H:i', $ts) : '-';
+	}
+}
+
+if (!function_exists('month_name_es')) {
+	function month_name_es($month)
+	{
+		$months = array(
+			1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril',
+			5 => 'Mayo', 6 => 'Junio', 7 => 'Julio', 8 => 'Agosto',
+			9 => 'Septiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre',
+		);
+		$month = (int)$month;
+		return isset($months[$month]) ? $months[$month] : '';
+	}
+}
+
+if (!function_exists('split_amount_share')) {
+	function split_amount_share($total, $count, $index)
+	{
+		$totalCents = (int)round((float)$total * 100);
+		$count = max(1, (int)$count);
+		$index = max(1, (int)$index);
+		$base = intdiv($totalCents, $count);
+		$remainder = $totalCents - ($base * $count);
+		return ($base + ($index <= $remainder ? 1 : 0)) / 100;
 	}
 }
 
@@ -284,6 +309,13 @@ if (!function_exists('client_type_badge')) {
 			return '';
 		}
 		return '<span class="badge text-bg-' . $colors[$type] . '">' . html_escape(client_type_label($type)) . '</span>';
+	}
+}
+
+if (!function_exists('inventory_adjustment_reasons')) {
+	function inventory_adjustment_reasons()
+	{
+		return array('Vencimiento', 'Daño', 'Pérdida', 'Otro');
 	}
 }
 

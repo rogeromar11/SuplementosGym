@@ -236,6 +236,12 @@ $importPreview = isset($importPreview) ? $importPreview : null;
                     <label class="form-label" for="stock_qty">Cantidad disponible (inventario)</label>
                     <input type="number" step="1" min="0" class="form-control" id="stock_qty" name="stock_qty" value="<?php echo set_value('stock_qty', $isEdit ? (int)$product->stock_qty : '0'); ?>" style="max-width:220px;" required>
                     <div class="form-text">Se descuenta automáticamente al registrar pedidos.</div>
+                    <?php if ($isEdit && $product && (int)$product->stock_qty > 0): ?>
+                        <button type="button" class="btn btn-warning mt-2" id="btnAdjustInventory" data-bs-toggle="modal" data-bs-target="#inventoryAdjustModal">
+                            <i class="bi bi-exclamation-triangle me-1"></i>Averías
+                        </button>
+                        <div class="form-text">Para reducciones por vencimiento, daño, pérdida u otro motivo.</div>
+                    <?php endif; ?>
                 </div>
                 <div class="col-12">
                     <div class="form-check">
@@ -257,4 +263,47 @@ $importPreview = isset($importPreview) ? $importPreview : null;
         <?php echo form_close(); ?>
     </div>
 </div>
+<?php if ($isEdit && $product): ?>
+<div class="modal fade" id="inventoryAdjustModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="inventoryAdjustForm" data-url="<?php echo base_url('products/adjust_inventory/' . $product->id); ?>">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-arrow-down-circle me-2"></i>Ajustar inventario</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning py-2 small"><i class="bi bi-info-circle me-1"></i>Solo se puede reducir el inventario. El motivo y la descripción quedarán registrados.</div>
+                    <div class="mb-3">
+                        <label class="form-label">Inventario actual</label>
+                        <div class="fw-bold fs-5" id="adjustCurrentStock"><?php echo (int)$product->stock_qty; ?></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="adjustQuantity">Cantidad a reducir *</label>
+                        <input type="number" step="1" min="1" max="<?php echo (int)$product->stock_qty; ?>" class="form-control" id="adjustQuantity" name="quantity" value="1" required>
+                        <div class="form-text">Nuevo inventario: <strong id="adjustNewStock"><?php echo max(0, (int)$product->stock_qty - 1); ?></strong></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="adjustReason">Motivo *</label>
+                        <select class="form-select" id="adjustReason" name="reason" required>
+                            <option value="">Seleccione...</option>
+                            <?php foreach (inventory_adjustment_reasons() as $reason): ?>
+                                <option value="<?php echo html_escape($reason); ?>"><?php echo html_escape($reason); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label" for="adjustNotes">Descripción del motivo *</label>
+                        <textarea class="form-control" id="adjustNotes" name="notes" rows="3" required placeholder="Ej: Producto vencido el 05/11/2026; se desechan 3 unidades."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning">Ajustar inventario</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
 <?php endif; ?>
