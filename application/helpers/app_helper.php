@@ -315,7 +315,7 @@ if (!function_exists('client_type_badge')) {
 if (!function_exists('inventory_adjustment_reasons')) {
 	function inventory_adjustment_reasons()
 	{
-		return array('Vencimiento', 'Daño', 'Pérdida', 'Otro');
+		return array('Vencimiento', 'Daño', 'Pérdida', 'Regalías', 'Otro');
 	}
 }
 

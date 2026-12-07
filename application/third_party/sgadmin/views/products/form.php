@@ -240,7 +240,7 @@ $importPreview = isset($importPreview) ? $importPreview : null;
                         <button type="button" class="btn btn-warning mt-2" id="btnAdjustInventory" data-bs-toggle="modal" data-bs-target="#inventoryAdjustModal">
                             <i class="bi bi-exclamation-triangle me-1"></i>Averías
                         </button>
-                        <div class="form-text">Para reducciones por vencimiento, daño, pérdida u otro motivo.</div>
+                        <div class="form-text">Para reducciones por vencimiento, daño, pérdida, regalía u otro motivo.</div>
                     <?php endif; ?>
                 </div>
                 <div class="col-12">
@@ -294,7 +294,7 @@ $importPreview = isset($importPreview) ? $importPreview : null;
                     </div>
                     <div class="mb-0">
                         <label class="form-label" for="adjustNotes">Descripción del motivo *</label>
-                        <textarea class="form-control" id="adjustNotes" name="notes" rows="3" required placeholder="Ej: Producto vencido el 05/11/2026; se desechan 3 unidades."></textarea>
+                        <textarea class="form-control" id="adjustNotes" name="notes" rows="3" required placeholder="Ej: Producto vencido el 05/11/2026; entrega a influencer para promoción."></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">
